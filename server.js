@@ -1,6 +1,6 @@
 const express=require('express'),fs=require('node:fs'),path=require('node:path'),{spawn}=require('node:child_process'),{randomUUID,timingSafeEqual}=require('node:crypto'),{DatabaseSync}=require('node:sqlite');
 const app=express(),root=path.resolve(process.env.MEDIA_DIR||'data'),password=process.env.MEDIA_PASSWORD;
-if(!password||password.length<16)throw Error('Set MEDIA_PASSWORD (16+ characters)');
+if(!password||password.length<6)throw Error('Set MEDIA_PASSWORD (6+ characters)');
 fs.mkdirSync(root,{recursive:true});const db=new DatabaseSync(path.join(root,'library.sqlite'));db.exec("CREATE TABLE IF NOT EXISTS media(id TEXT PRIMARY KEY,title TEXT,status TEXT,file TEXT,error TEXT); UPDATE media SET status='failed',error='Server restarted' WHERE status IN ('queued','downloading')");
 app.use((req,res,next)=>{const expected=Buffer.from('Basic '+Buffer.from('admin:'+password).toString('base64')),actual=Buffer.from(req.headers.authorization||'');if(actual.length!==expected.length||!timingSafeEqual(actual,expected)){res.set('WWW-Authenticate','Basic realm="Media House"');return res.sendStatus(401)}if(!['GET','HEAD'].includes(req.method)&&req.headers['x-media-request']!=='1')return res.sendStatus(403);next()});
 app.use(express.json({limit:'1mb'}));app.get('/',(q,s)=>s.sendFile(path.join(__dirname,'index.html')));app.get('/api/library',(q,s)=>s.json(db.prepare('SELECT * FROM media ORDER BY rowid DESC').all()));
