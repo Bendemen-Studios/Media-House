@@ -1,8 +1,20 @@
-const express=require('express'),fs=require('node:fs'),path=require('node:path'),{spawn}=require('node:child_process'),{randomUUID,timingSafeEqual}=require('node:crypto'),{DatabaseSync}=require('node:sqlite');
+const express=require('express'),fs=require('node:fs'),path=require('node:path'),{spawn}=require('node:child_process'),{randomUUID,timingSafeEqual,randomBytes,createHash,createHmac}=require('node:crypto'),{DatabaseSync}=require('node:sqlite');
 const app=express(),root=path.resolve(process.env.MEDIA_DIR||'data'),password=process.env.MEDIA_PASSWORD;
 if(!password||password.length<6)throw Error('Set MEDIA_PASSWORD (6+ characters)');
 fs.mkdirSync(root,{recursive:true});const db=new DatabaseSync(path.join(root,'library.sqlite'));db.exec("CREATE TABLE IF NOT EXISTS media(id TEXT PRIMARY KEY,title TEXT,status TEXT,file TEXT,error TEXT); UPDATE media SET status='failed',error='Server restarted' WHERE status IN ('queued','downloading')");
-app.use((req,res,next)=>{const expected=Buffer.from('Basic '+Buffer.from('admin:'+password).toString('base64')),actual=Buffer.from(req.headers.authorization||'');if(actual.length!==expected.length||!timingSafeEqual(actual,expected)){res.set('WWW-Authenticate','Basic realm="Media House"');return res.sendStatus(401)}if(!['GET','HEAD'].includes(req.method)&&req.headers['x-media-request']!=='1')return res.sendStatus(403);next()});
+app.disable('x-powered-by');
+const sessionAge=86400000, cookieName='bmh_session';
+db.exec('CREATE TABLE IF NOT EXISTS login_sessions (token TEXT PRIMARY KEY, expires INTEGER NOT NULL)');
+const digest=t=>createHmac('sha256',password).update(t).digest('hex');
+function sessionToken(q){return (q.headers.cookie||'').match(/(?:^|;\s*)bmh_session=([a-f0-9]{64})(?:;|$)/)?.[1]}
+function authenticated(q){const t=sessionToken(q);return !!t&&!!db.prepare('SELECT 1 FROM login_sessions WHERE token=? AND expires>?').get(digest(t),Date.now())}
+const cookieOptions={httpOnly:true,secure:true,sameSite:'lax',path:'/'};
+let attempts=new Map();
+app.get('/login',(q,s)=>{s.set('Cache-Control','no-store');if(authenticated(q))return s.redirect('/');s.sendFile(path.join(__dirname,'login.html'))});
+app.post('/login',express.urlencoded({extended:false,limit:'4kb'}),(q,s)=>{s.set('Cache-Control','no-store');const now=Date.now();for(const [k,v] of attempts)if(v.until<=now)attempts.delete(k);const key=q.socket.remoteAddress;const v=attempts.get(key)||{count:0,until:now+600000};if(v.count>=10)return s.status(429).send('Te veel pogingen. Probeer over tien minuten opnieuw.');const equal=(x,y)=>timingSafeEqual(createHash('sha256').update(String(x||'')).digest(),createHash('sha256').update(y).digest());if(!equal(q.body.username,'bendemen')||!equal(q.body.password,password)){v.count++;attempts.set(key,v);return s.redirect(303,'/login?error=1')}attempts.delete(key);const t=randomBytes(32).toString('hex');db.prepare('DELETE FROM login_sessions WHERE expires<=?').run(now);db.prepare('INSERT INTO login_sessions VALUES(?,?)').run(digest(t),now+sessionAge);s.cookie(cookieName,t,{...cookieOptions,maxAge:sessionAge});s.redirect(303,'/')});
+app.use((q,s,next)=>{s.set('Cache-Control','no-store');if(!authenticated(q)){if(q.path.startsWith('/api/'))return s.status(401).json({error:'Sessie verlopen — log opnieuw in'});return s.redirect('/login')}if(!['GET','HEAD'].includes(q.method)&&q.headers['x-media-request']!=='1')return s.sendStatus(403);next()});
+app.get('/api/session',(q,s)=>{const row=db.prepare('SELECT expires FROM login_sessions WHERE token=?').get(digest(sessionToken(q)));s.json({expires:row.expires})});
+app.post('/api/logout',(q,s)=>{db.prepare('DELETE FROM login_sessions WHERE token=?').run(digest(sessionToken(q)));s.clearCookie(cookieName,cookieOptions);s.json({ok:true})});
 const assetDir=path.join(root,'event-assets');fs.mkdirSync(assetDir,{recursive:true,mode:0o700});
 db.exec("CREATE TABLE IF NOT EXISTS event_state (id INTEGER PRIMARY KEY CHECK(id=1), payload TEXT NOT NULL, revision INTEGER NOT NULL)");
 app.get('/api/events',(q,s)=>{s.set('Cache-Control','no-store');const row=db.prepare('SELECT payload,revision FROM event_state WHERE id=1').get();s.json(row?{events:JSON.parse(row.payload),revision:row.revision}:{events:null,revision:0})});
