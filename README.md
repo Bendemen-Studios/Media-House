@@ -1,21 +1,5 @@
-# Bendemen Media House
+# Bendemen Media House v0.2
 
-Dutch event audio dashboard. Winterfeest 2026 includes five empty cue lists.
+Node.js 22.13+ and SQLite. Install a current yt-dlp executable on PATH and FFmpeg. Run npm install, then MEDIA_PASSWORD='your-long-unique-password' PORT=2003 npm start. Bind is localhost only. Configure HTTPS reverse proxy for media.bendemen.com to 127.0.0.1:2003. Basic authentication username admin. Do not expose data or secrets. Back up data directory.
 
-## Deployment
-Serve index.html over HTTPS from a dedicated public directory. Set DNS A record media.bendemen.com to your VPS IP. Example Caddyfile:
-
-```
-media.bendemen.com {
-    root * /var/www/media-house/public
-    file_server
-}
-```
-Copy index.html into that public directory. Configure reverse proxy authentication for private use.
-
-## Audio
-Authorized FLAC/WAV/MP3 uploads and direct audio URLs retain original quality. Browser and hardware determine output resolution. Direct URL caching requires CORS and sufficient browser storage. IndexedDB and localStorage are device-specific. JSON exports contain cue sheets only, not audio. Keep original audio backups. Offline page reload is not guaranteed.
-
-YouTube and Spotify use official embedded players with separate controls. Full tracks depend on provider/account. Fade, automatic sequencing and offline caching apply only to native audio. No extraction or DRM bypass. Ensure event playback rights. Use licensed local audio for critical cues.
-
-Initial version has not been browser-tested. Test every cue before live use.
+YouTube authorized single-video audio downloads use bestaudio without transcoding, sequential queue, 500 MB requested limit and 10 minute timeout. Provider restrictions may cause failure. Spotify links remain embedded; users can attach their own licensed audio locally. No Spotify extraction or playlist import. Event lists and uploaded files remain browser-local; central library currently stores YouTube downloads only. Use existing offline preparation button to cache central audio in browser. Offline reload is not supported. Queue shows status rather than percentage. No runtime or browser testing has been performed. Test all cues before live use.
