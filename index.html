@@ -139,4 +139,33 @@ async function directApi(path,method='GET',body){return fetch('https://api.spoti
 async function directSpotifyStatus(){const [d,p]=await Promise.all([directApi('/devices'),directApi('')]);if(!d.ok||!p.ok)throw Error('Spotify browser HTTP '+(!d.ok?d.status:p.status));return new Response(JSON.stringify({connected:true,devices:(await d.json()).devices,player:p.status===204?null:await p.json()}))}
 async function directSpotifyAction(action,extra,device){const q=new URLSearchParams({device_id:device});let path='/'+action,method='PUT',body;if(action==='transfer'){path='';body={device_ids:[device],play:false};return directApi(path,method,body)}if(action==='play'&&extra.uri)body=extra.uri.startsWith('spotify:track:')?{uris:[extra.uri]}:{context_uri:extra.uri};if(action==='next'||action==='previous')method='POST';if(action==='volume')q.set('volume_percent',String(extra.volume));if(action==='seek')q.set('position_ms',String(extra.position));return directApi(path+'?'+q,method,body)}
 button(production,'Spotify browser koppelen',()=>spotifyBrowserLogin().catch(x=>msg(x.message)));button(production,'Spotify server gebruiken',()=>{sessionStorage.removeItem('bmh-spotify-token');spotifyRetryAt=0;connectRefresh()});finishBrowserLogin().catch(x=>msg(x.message));
+
+// Organize existing controls without replacing their handlers.
+const productionLayout=document.createElement('section');productionLayout.className='production-layout';
+const productionBar=document.createElement('div');productionBar.className='production-bar';
+const productionMenus=document.createElement('div');productionMenus.className='production-menus';
+const productionToggle=document.createElement('button');productionToggle.type='button';productionToggle.className='production-toggle';
+function setProductionOpen(open){productionMenus.hidden=!open;productionToggle.textContent=(open?'▾':'▸')+' Productiecentrum';productionToggle.setAttribute('aria-expanded',String(open));localStorage.setItem('bmh-production-open',open?'1':'0')}
+productionToggle.onclick=()=>setProductionOpen(productionMenus.hidden);
+productionBar.append(productionToggle,offlineLabel,livePreview,emergency);productionLayout.append(productionBar,productionMenus);
+const sections=[['Live bediening',['Live Lock','Presentatorenscherm','Mobiele remote','Remote ontvangst','TAKE LIVE','Audio preview','Preview stop']],['Offline & voorbereiding',['Preflight check','Evenement offline voorbereiden','Offline opslag beheren','Offline wijzigingen exporteren','Serverversie herstellen','Integriteit controleren']],['Audio & Spotify',['Soundboard','Spotify browser koppelen','Spotify server gebruiken']],['Beeld & overgangen',[]]];
+const panels=new Map();for(const [name] of sections){const details=document.createElement('details'),summary=document.createElement('summary'),body=document.createElement('div');summary.textContent=name;body.className='production-controls';details.append(summary,body);productionMenus.append(details);panels.set(name,body);details.open=localStorage.getItem('bmh-panel-'+name)==='1';details.addEventListener('toggle',()=>localStorage.setItem('bmh-panel-'+name,details.open?'1':'0'))}
+for(const node of [...production.children]){if(node===report||node===soundboard||node===liveMonitor||node===transition||node===crossLabel||node===autoLabel)continue;const label=node.textContent.trim();const match=sections.find(([,labels])=>labels.some(x=>label.startsWith(x)));(panels.get(match?.[0])||panels.get('Live bediening')).append(node)}
+panels.get('Offline & voorbereiding').append(autoLabel,report);panels.get('Audio & Spotify').append(crossLabel,soundboard);panels.get('Beeld & overgangen').append(transition,liveMonitor);
+production.replaceChildren(productionLayout);production.style.cssText='';production.className='production-root';setProductionOpen(localStorage.getItem('bmh-production-open')==='1');
+const productionStyle=document.createElement('style');productionStyle.textContent=`
+.production-root{width:100%;border-top:1px solid #333;background:#18181b;padding:8px 14px;box-sizing:border-box}
+.production-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:38px}
+.production-bar .production-toggle{font-weight:700;margin-right:8px}
+.production-bar #emergencyStop{margin-left:auto;background:#c3110c;color:white;font-weight:700}
+.production-menus{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;padding-top:10px;align-items:start;max-height:42vh;overflow:auto}
+.production-menus details{background:#202024;border:1px solid #38383d;border-radius:8px;min-width:0}
+.production-menus summary{cursor:pointer;padding:12px;font-weight:650;user-select:none}
+.production-controls{display:flex;flex-wrap:wrap;gap:6px;padding:8px;border-top:1px solid #38383d;align-items:center}
+.production-controls button{margin:0;white-space:normal;text-align:left}
+.production-controls label{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.production-controls pre,.production-controls>div{max-width:100%;width:100%;box-sizing:border-box}
+.production-controls pre{overflow:auto;white-space:pre-wrap}
+@media(max-width:650px){.production-root{padding:6px}.production-menus{grid-template-columns:1fr;max-height:45vh}.production-bar{gap:5px}}
+`;document.head.append(productionStyle);
 </script></html>
