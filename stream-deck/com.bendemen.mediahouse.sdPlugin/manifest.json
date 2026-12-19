@@ -1,0 +1,138 @@
+{
+  "Name": "Bendemen Media House",
+  "Version": "1.0.0.0",
+  "Author": "Bendemen",
+  "Description": "Live production remote",
+  "Icon": "icon",
+  "Category": "Media House",
+  "CategoryIcon": "icon",
+  "CodePath": "plugin.html",
+  "SDKVersion": 2,
+  "Software": {
+    "MinimumVersion": "6.0"
+  },
+  "OS": [
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    },
+    {
+      "Platform": "mac",
+      "MinimumVersion": "10.15"
+    }
+  ],
+  "Actions": [
+    {
+      "UUID": "com.bendemen.mediahouse.play",
+      "Name": "Play",
+      "Icon": "icon",
+      "States": [
+        {
+          "Image": "icon",
+          "TitleAlignment": "middle",
+          "FontSize": "12"
+        }
+      ],
+      "PropertyInspectorPath": "settings.html",
+      "Controllers": [
+        "Keypad"
+      ]
+    },
+    {
+      "UUID": "com.bendemen.mediahouse.pause",
+      "Name": "Pauze",
+      "Icon": "icon",
+      "States": [
+        {
+          "Image": "icon",
+          "TitleAlignment": "middle",
+          "FontSize": "12"
+        }
+      ],
+      "PropertyInspectorPath": "settings.html",
+      "Controllers": [
+        "Keypad"
+      ]
+    },
+    {
+      "UUID": "com.bendemen.mediahouse.stop",
+      "Name": "Fade stop",
+      "Icon": "icon",
+      "States": [
+        {
+          "Image": "icon",
+          "TitleAlignment": "middle",
+          "FontSize": "12"
+        }
+      ],
+      "PropertyInspectorPath": "settings.html",
+      "Controllers": [
+        "Keypad"
+      ]
+    },
+    {
+      "UUID": "com.bendemen.mediahouse.fadenext",
+      "Name": "Fade volgende",
+      "Icon": "icon",
+      "States": [
+        {
+          "Image": "icon",
+          "TitleAlignment": "middle",
+          "FontSize": "12"
+        }
+      ],
+      "PropertyInspectorPath": "settings.html",
+      "Controllers": [
+        "Keypad"
+      ]
+    },
+    {
+      "UUID": "com.bendemen.mediahouse.prev",
+      "Name": "Vorige",
+      "Icon": "icon",
+      "States": [
+        {
+          "Image": "icon",
+          "TitleAlignment": "middle",
+          "FontSize": "12"
+        }
+      ],
+      "PropertyInspectorPath": "settings.html",
+      "Controllers": [
+        "Keypad"
+      ]
+    },
+    {
+      "UUID": "com.bendemen.mediahouse.next",
+      "Name": "Volgende",
+      "Icon": "icon",
+      "States": [
+        {
+          "Image": "icon",
+          "TitleAlignment": "middle",
+          "FontSize": "12"
+        }
+      ],
+      "PropertyInspectorPath": "settings.html",
+      "Controllers": [
+        "Keypad"
+      ]
+    },
+    {
+      "UUID": "com.bendemen.mediahouse.blackoutput",
+      "Name": "Blackout",
+      "Icon": "icon",
+      "States": [
+        {
+          "Image": "icon",
+          "TitleAlignment": "middle",
+          "FontSize": "12"
+        }
+      ],
+      "PropertyInspectorPath": "settings.html",
+      "Controllers": [
+        "Keypad"
+      ]
+    }
+  ]
+}
